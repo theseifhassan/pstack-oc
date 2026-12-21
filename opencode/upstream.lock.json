@@ -1,0 +1,28 @@
+{
+  "claudeCodeAdapterSha256": "289a9127a3597d7b3fbbe10c40aea4aea3f15cd5361a75be43806a07b96f634f",
+  "terms": [
+    ".cursor/rules/",
+    ".cursor/skills/",
+    "Cursor-only features",
+    "Run another pstack skill",
+    "`AskQuestion`",
+    "`Task`",
+    "`environment: \"cloud\"`",
+    "`file_attachments`",
+    "`readonly: true`",
+    "`resume`",
+    "`run_in_background: true`",
+    "agent-transcripts",
+    "claude-",
+    "cloud_base_branch",
+    "comment-sicko",
+    "generalPurpose",
+    "gpt-",
+    "grok-",
+    "inherit-parent",
+    "poteto-agent",
+    "pstack-models.mdc",
+    "todolist",
+    "~/.cursor/plugins/"
+  ]
+}

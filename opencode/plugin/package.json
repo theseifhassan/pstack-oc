@@ -1,0 +1,19 @@
+{
+  "name": "pstack-opencode",
+  "version": "0.0.0",
+  "description": "pstack for OpenCode. Generated from cursor/plugins pstack by opencode/generate.mjs.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./server.js"
+  },
+  "files": [
+    "server.js",
+    "skills",
+    "agents",
+    "docs",
+    "README.md",
+    "PSTACK-OPENCODE.md",
+    "LICENSE"
+  ]
+}

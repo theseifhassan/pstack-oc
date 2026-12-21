@@ -1,0 +1,129 @@
+name: pstack OpenCode sync
+
+# Merges cursor/plugins main, regenerates harness/pstack-opencode, and pushes when every check passes.
+# A merge that breaks the port is never pushed. The run opens an issue with the failure instead.
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "opencode/**"
+      - "harness/pstack-opencode/**"
+      - ".github/workflows/opencode-sync.yml"
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: opencode-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          # A merge that touches upstream's workflow files can only be pushed with a token that has the workflow scope.
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Merge upstream
+        id: merge
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/cursor/plugins.git
+          git fetch --no-tags upstream main
+          before=$(git rev-parse HEAD)
+          if ! git merge --no-edit upstream/main > merge.log 2>&1; then
+            cat merge.log
+            echo "failed=merge" >> "$GITHUB_OUTPUT"
+            git merge --abort
+            exit 0
+          fi
+          echo "upstream=$(git rev-parse --short upstream/main)" >> "$GITHUB_OUTPUT"
+          [ "$(git rev-parse HEAD)" != "$before" ] && echo "merged=true" >> "$GITHUB_OUTPUT" || true
+
+      - name: Generate the OpenCode tree
+        id: generate
+        if: steps.merge.outputs.failed == ''
+        run: |
+          set +e
+          node opencode/generate.mjs > generate.log 2>&1
+          code=$?
+          cat generate.log
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          grep -q '^REVIEW ' generate.log && echo "review=true" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Test the plugin
+        id: test
+        if: steps.generate.outputs.code == '0'
+        run: |
+          set +e
+          node --test opencode/test/ > test.log 2>&1
+          code=$?
+          cat test.log
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Commit and push
+        if: steps.generate.outputs.code == '0' && steps.test.outputs.code == '0'
+        run: |
+          git add harness/pstack-opencode
+          if ! git diff --cached --quiet; then
+            version=$(node -p "require('./harness/pstack-opencode/package.json').version")
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "chore(pstack-opencode): regenerate for pstack $version"
+          fi
+          if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+            git push origin HEAD:main
+          else
+            echo "Nothing to push."
+          fi
+
+      - name: Report a broken sync
+        if: steps.merge.outputs.failed != '' || (steps.generate.outputs.code != '' && steps.generate.outputs.code != '0') || (steps.test.outputs.code != '' && steps.test.outputs.code != '0')
+        run: |
+          {
+            echo "The scheduled sync with cursor/plugins (upstream \`${{ steps.merge.outputs.upstream || 'unknown' }}\`) did not ship. Nothing was pushed, so installs keep the last good port."
+            echo
+            echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo
+            echo '```'
+            cat merge.log generate.log test.log 2>/dev/null | grep -E '^(FAIL|REVIEW|not ok|CONFLICT|error)' | head -40
+            echo '```'
+            echo
+            echo "Usual fix: upstream started using a Cursor term the adapter does not cover. Add a row to \`opencode/adapter.md\`, run \`node opencode/generate.mjs\`, and push."
+          } > body.md
+          title="pstack OpenCode sync is blocked"
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -n "$number" ]; then gh issue comment "$number" --body-file body.md; else gh issue create --title "$title" --body-file body.md; fi
+          exit 1
+
+      - name: Ask for an adapter review
+        if: steps.generate.outputs.review == 'true' && steps.generate.outputs.code == '0'
+        run: |
+          {
+            echo "Upstream changed its Claude Code adapter or its Cursor term list. The port still builds and shipped, but the OpenCode adapter may need the same change."
+            echo
+            echo "1. Diff \`pstack/docs/harness/claude-code.md\` against the last reviewed version and mirror any meaning change in \`opencode/adapter.md\`."
+            echo "2. Run \`node opencode/generate.mjs --accept-upstream\` and push."
+            echo
+            echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          } > body.md
+          title="Review the OpenCode adapter against upstream"
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -z "$number" ]; then gh issue create --title "$title" --body-file body.md; fi
