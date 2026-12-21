@@ -49,7 +49,7 @@ Manual sync:
 
 ```sh
 git fetch upstream && git merge upstream/main
-node opencode/generate.mjs && node --test opencode/test/
+node opencode/generate.mjs && node --test opencode/test/*.test.mjs
 git add -A && git commit -m "sync upstream" && git push
 ```
 
