@@ -11,7 +11,7 @@ When this file names a tool, use whichever form the session offers: a direct too
 | `Task` | `subagent`, with `agent`, a short `description`, and a complete `prompt`. The call returns a `sessionID` at once, and the child's report arrives as a message when it goes idle. Launch independent subagents in one turn, keep working, and do not poll or sleep while they run. |
 | `AskQuestion` | `question`. Under `opencode run` or any client without the form, it is absent, so ask in plain text. |
 | Open a todolist, or copy steps into the todolist tool | Use `todowrite` if the session offers it (it needs `"todo": true` in `opencode.json`). Otherwise keep the list in your reply and update it at each phase. |
-| Run another pstack skill (`/name` or "the **name** skill") | If `name` is in the session's available skills list, load it with the `skill` tool and ID `name`. Most pstack skills hide from that list, so otherwise `read` `<pstack>/skills/<name>/SKILL.md` and follow it, with its folder as the base directory. When you tell the user to type it, write `@<name>`. |
+| Run another pstack skill (`/name` or "the **name** skill") | `read` `<pstack>/skills/<name>/SKILL.md` and follow it, with its folder as the base directory. Do not use the `skill` tool for this: most pstack skills hide from its list, and a same-named skill from another source can take the ID. When you tell the user to type it, write `@<name>`. |
 | `Grep`, `Glob` | `grep`, `glob`. Use `shell` with `rg` when the session has neither. |
 
 ## Subagent fields
