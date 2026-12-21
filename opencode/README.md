@@ -1,6 +1,6 @@
 # pstack for OpenCode
 
-An OpenCode port of [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan (MIT). This repository is a fork of `cursor/plugins`. Everything outside `opencode/`, `harness/pstack-opencode/`, and `.github/workflows/opencode-sync.yml` is upstream, unchanged, so upstream merges never conflict.
+An OpenCode port of [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan (MIT). This repository is a GitHub fork of `cursor/plugins`. Everything outside `opencode/`, `harness/pstack-opencode/`, and `.github/workflows/opencode-sync.yml` is upstream, unchanged, so upstream merges never conflict.
 
 ## Install
 
@@ -8,7 +8,7 @@ Add the plugin to `~/.config/opencode/opencode.json`:
 
 ```jsonc
 {
-  "plugins": ["git+ssh://git@personal.github.com/theseifhassan/pstack-oc.git#main::path:harness/pstack-opencode"]
+  "plugins": ["github:theseifhassan/pstack-oc#main::path:harness/pstack-opencode"]
 }
 ```
 
